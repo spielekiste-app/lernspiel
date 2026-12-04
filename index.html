@@ -7,19 +7,21 @@
 <title>Englisch Lernhilfe</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(160deg,#efe9ff,#ffe9f3);min-height:100vh;color:#2b2540;font-size:18px}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(160deg,#e6d9ff 0%,#f3e4ff 50%,#ffe3f4 100%) fixed;min-height:100vh;color:#2f1f55;font-size:18px}
 #app{max-width:560px;margin:0 auto;padding:14px}
-.card{background:#fff;border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 4px 14px rgba(80,50,160,.12)}
+.card{background:#fff;border-radius:24px;padding:18px;margin-bottom:14px;box-shadow:0 6px 18px rgba(120,60,200,.18);border:2px solid #eadbff;position:relative}
+.deco{font-size:30px;letter-spacing:6px;text-align:center;margin:0 0 6px}
+.corner{position:absolute;top:-14px;right:10px;font-size:34px;transform:rotate(12deg)}
 h1{margin:0 0 4px;font-size:26px}
 h2{margin:8px 0 12px;font-size:22px}
 .q{font-size:24px;line-height:1.35}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .pill{background:#f0ebff;border-radius:999px;padding:6px 12px;font-weight:600;font-size:16px}
 .bar{height:16px;background:#eadfff;border-radius:999px;overflow:hidden;margin:6px 0 10px}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff7ab8,#6c4fd6);border-radius:999px;transition:width .4s}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff8fd0,#c58cff,#8e5be8);border-radius:999px;transition:width .4s}
 button,select,input,textarea{font:inherit}
-button{border:0;border-radius:16px;min-height:56px;padding:10px 16px;background:#6c4fd6;color:#fff;font-weight:700;width:100%;margin:6px 0;cursor:pointer}
-button.alt{background:#fff;color:#6c4fd6;border:3px solid #6c4fd6}
+button{border:0;border-radius:16px;min-height:56px;padding:10px 16px;background:linear-gradient(135deg,#8e5be8,#c06ee0);color:#fff;font-weight:700;width:100%;margin:6px 0;cursor:pointer;box-shadow:0 3px 8px rgba(120,60,200,.25)}
+button.alt{background:#fff;color:#7a45d6;border:3px solid #b58cf0;box-shadow:none}
 button.small{min-height:44px;width:auto;font-size:16px}
 button:disabled{opacity:.45}
 button.opt{background:#fff;color:#2b2540;border:3px solid #d9ccff;text-align:left}
@@ -38,7 +40,10 @@ textarea{min-height:140px}
 #toast{position:fixed;left:0;right:0;top:12px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:9}
 #toast div{background:#2b2540;color:#fff;padding:12px 18px;border-radius:16px;font-weight:700;animation:pop .35s}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
-.big{font-size:64px;text-align:center}
+.big{font-size:56px;text-align:center}
+.fly{position:fixed;bottom:-70px;pointer-events:none;z-index:8;animation:fly linear forwards}
+@keyframes fly{0%{transform:translateY(0) rotate(0) scale(.6);opacity:0}10%{opacity:1}100%{transform:translateY(-115vh) rotate(var(--rot)) scale(1.2);opacity:.9}}
+@media (prefers-reduced-motion:reduce){.fly{display:none}}
 </style>
 </head>
 <body>
@@ -62,7 +67,8 @@ var SAMPLE = {
     {luecke:'The ___ lives in water. (Fisch)',loesung:'fish'}
   ]
 };
-var STICKERS = ['🐶','🐱','🐰','🦊','🐼','🐨','🦁','🐸','🐙','🦄','🐬','🦋','🐢','🦉','🐧','🐝','🦒','🐘','🦜','🐞','🦔','🐳','🦩','🐲'];
+var STICKERS = ['🦄','🌈','🧚','🦋','🌸','💜','⭐','🍭','🎀','👑','🐬','🐱','🐰','🦊','🐼','🐙','🦉','🐧','🐝','🦒','🐘','🦜','🐢','🐲'];
+var FLY = ['🦄','🌈','⭐','💜','✨','🦋','🌸','🎀','👑','🍭','🦄','💖'];
 var BADGES = [
   {id:'b10',t:'Erster Schritt',d:'10 richtige Antworten',ok:function(s){return s.correct>=10;}},
   {id:'b100',t:'Fleißig',d:'100 richtige Antworten',ok:function(s){return s.correct>=100;}},
@@ -112,9 +118,21 @@ function say(text) {
 function cur() { return S.lessons[S.current]; }
 function go(screen) { ui.screen = screen; ui.msg = ''; render(); }
 
+function fly(n) {
+  for (var i = 0; i < n; i++) {
+    var e = h('div', {class:'fly'}, FLY[Math.floor(Math.random() * FLY.length)]);
+    e.style.left = (Math.random() * 88 + 2) + '%';
+    e.style.fontSize = (28 + Math.random() * 40) + 'px';
+    e.style.animationDuration = (2.2 + Math.random() * 2) + 's';
+    e.style.animationDelay = (Math.random() * 0.6) + 's';
+    e.style.setProperty('--rot', (Math.random() * 120 - 60) + 'deg');
+    e.addEventListener('animationend', function (ev) { ev.target.remove(); });
+    document.body.append(e);
+  }
+}
 function rewards() {
   var lvl = Math.floor(S.points / 100);
-  while (S.stickers < lvl && S.stickers < STICKERS.length) { toast('Neues Sammelstück! ' + STICKERS[S.stickers]); S.stickers++; }
+  while (S.stickers < lvl && S.stickers < STICKERS.length) { toast('Neues Sammelstück! ' + STICKERS[S.stickers]); S.stickers++; fly(18); }
   BADGES.forEach(function (b) {
     if (S.badges.indexOf(b.id) < 0 && b.ok(S)) { S.badges.push(b.id); toast('Neues Abzeichen: ' + b.t); }
   });
@@ -155,7 +173,8 @@ function finish(ok) {
   var q = ui.quiz;
   if (q.done) return;
   q.done = true; q.ok = ok;
-  if (ok) { S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); S.correct++; S.points += 10 + (S.streak >= 3 ? 5 : 0); q.right++; }
+  if (ok) { S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); S.correct++; S.points += 10 + (S.streak >= 3 ? 5 : 0); q.right++;
+    if (S.streak % 5 === 0) fly(14); else if (Math.random() < 0.6) fly(4 + Math.floor(Math.random() * 4)); }
   else { S.streak = 0; q.wrong++; }
   rewards(); render();
   if (ok) { var i = q.i; setTimeout(function () { if (ui.quiz === q && q.i === i && ui.screen === 'quiz') next(); }, 1000); }
@@ -189,7 +208,7 @@ function homeV() {
   var sel = h('select', {onchange: function (e) { S.current = e.target.value; save(); render(); }},
     names.map(function (n) { return h('option', {value: n, selected: n === S.current}, n); }));
   return h('div', {},
-    h('div', {class:'card'}, h('h1', {}, 'Englisch Lernhilfe'), header(),
+    h('div', {class:'card'}, h('span', {class:'corner'}, '🦄'), h('div', {class:'deco'}, '🌈 ✨ 🦄 ✨ 🌈'), h('h1', {}, 'Englisch Lernhilfe'), header(),
       h('div', {class:'bar'}, h('i', {style:'width:' + (S.points % 100) + '%'})),
       h('div', {}, 'Noch ' + (100 - S.points % 100) + ' Punkte bis zum nächsten Sammelstück ' + (S.stickers < STICKERS.length ? '❓' : '🏆'))),
     h('div', {class:'card'}, h('h2', {}, 'Lektion'), sel,
@@ -239,7 +258,7 @@ function quizV() {
 }
 function endV() {
   var q = ui.quiz, total = q.right + q.wrong;
-  return h('div', {class:'card'}, h('div', {class:'big'}, q.wrong === 0 ? '🏆' : '🎉'), h('h2', {}, 'Runde geschafft!'),
+  return h('div', {class:'card'}, h('div', {class:'big'}, q.wrong === 0 ? '🦄👑🦄' : '🦄🎉🦄'), h('h2', {}, q.wrong === 0 ? 'Magisch! Kein Fehler!' : 'Runde geschafft!'),
     h('p', {}, q.right + ' von ' + total + ' richtig.'), header(),
     h('div', {class:'bar'}, h('i', {style:'width:' + (S.points % 100) + '%'})),
     h('button', {onclick: function () { go('home'); }}, 'Zurück zum Start'));
@@ -248,7 +267,7 @@ function sammV() {
   var grid = h('div', {class:'grid'}, STICKERS.map(function (s, i) { return h('div', {class:'st' + (i < S.stickers ? '' : ' lock')}, i < S.stickers ? s : '❓'); }));
   var bl = BADGES.map(function (b) {
     var has = S.badges.indexOf(b.id) >= 0;
-    return h('div', {class:'badge' + (has ? '' : ' lock')}, h('span', {class:'st'}, has ? '🏅' : '🔒'), h('div', {}, h('b', {}, b.t), h('div', {}, b.d)));
+    return h('div', {class:'badge' + (has ? '' : ' lock')}, h('span', {class:'st'}, has ? '🦄' : '🔒'), h('div', {}, h('b', {}, b.t), h('div', {}, b.d)));
   });
   return h('div', {}, h('div', {class:'card'}, h('h2', {}, 'Sammelstücke (' + S.stickers + ' von ' + STICKERS.length + ')'), grid),
     h('div', {class:'card'}, h('h2', {}, 'Abzeichen'), bl),
