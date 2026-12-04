@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6c4fd6">
+<title>Englisch Lernhilfe</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(160deg,#efe9ff,#ffe9f3);min-height:100vh;color:#2b2540;font-size:18px}
+#app{max-width:560px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 4px 14px rgba(80,50,160,.12)}
+h1{margin:0 0 4px;font-size:26px}
+h2{margin:8px 0 12px;font-size:22px}
+.q{font-size:24px;line-height:1.35}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.pill{background:#f0ebff;border-radius:999px;padding:6px 12px;font-weight:600;font-size:16px}
+.bar{height:16px;background:#eadfff;border-radius:999px;overflow:hidden;margin:6px 0 10px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff7ab8,#6c4fd6);border-radius:999px;transition:width .4s}
+button,select,input,textarea{font:inherit}
+button{border:0;border-radius:16px;min-height:56px;padding:10px 16px;background:#6c4fd6;color:#fff;font-weight:700;width:100%;margin:6px 0;cursor:pointer}
+button.alt{background:#fff;color:#6c4fd6;border:3px solid #6c4fd6}
+button.small{min-height:44px;width:auto;font-size:16px}
+button:disabled{opacity:.45}
+button.opt{background:#fff;color:#2b2540;border:3px solid #d9ccff;text-align:left}
+button.good{background:#c9f5d4;border-color:#2fb35a}
+button.bad{background:#ffd3d3;border-color:#e04a4a}
+input[type=text],select,textarea{width:100%;padding:12px;border-radius:14px;border:3px solid #d9ccff;background:#fff}
+textarea{min-height:140px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.st{font-size:34px;background:#f7f3ff;border-radius:14px;padding:8px 0}
+.st.lock{filter:grayscale(1);opacity:.35}
+.msg{font-weight:700;margin:8px 0}
+.err{color:#c0392b;font-weight:700}
+.ok{color:#1e8e46}
+.badge{display:flex;gap:10px;align-items:center;padding:6px 0}
+.badge.lock{opacity:.4}
+#toast{position:fixed;left:0;right:0;top:12px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:9}
+#toast div{background:#2b2540;color:#fff;padding:12px 18px;border-radius:16px;font-weight:700;animation:pop .35s}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.big{font-size:64px;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+(function () {
+'use strict';
+var KEY = 'englischLernhilfe.v1';
+var SAMPLE = {
+  lektion: 'Beispiel: Tiere',
+  vokabeln: [
+    {en:'dog',de:'Hund'},{en:'cat',de:'Katze'},{en:'horse',de:'Pferd'},{en:'bird',de:'Vogel'},
+    {en:'fish',de:'Fisch'},{en:'rabbit',de:'Kaninchen'},{en:'mouse',de:'Maus'},{en:'cow',de:'Kuh'}
+  ],
+  saetze: [
+    {luecke:'I ___ a dog. (haben)',loesung:'have'},
+    {luecke:'She ___ a cat. (hat)',loesung:'has'},
+    {luecke:'My name ___ Tom. (ist)',loesung:'is'},
+    {luecke:'A ___ can fly. (Vogel)',loesung:'bird'},
+    {luecke:'The ___ lives in water. (Fisch)',loesung:'fish'}
+  ]
+};
+var STICKERS = ['🐶','🐱','🐰','🦊','🐼','🐨','🦁','🐸','🐙','🦄','🐬','🦋','🐢','🦉','🐧','🐝','🦒','🐘','🦜','🐞','🦔','🐳','🦩','🐲'];
+var BADGES = [
+  {id:'b10',t:'Erster Schritt',d:'10 richtige Antworten',ok:function(s){return s.correct>=10;}},
+  {id:'b100',t:'Fleißig',d:'100 richtige Antworten',ok:function(s){return s.correct>=100;}},
+  {id:'s5',t:'Serie 5',d:'5 richtige in Folge',ok:function(s){return s.bestStreak>=5;}},
+  {id:'s10',t:'Serie 10',d:'10 richtige in Folge',ok:function(s){return s.bestStreak>=10;}},
+  {id:'r3',t:'Dranbleiber',d:'3 Runden abgeschlossen',ok:function(s){return s.sessions>=3;}},
+  {id:'perf',t:'Fehlerfrei',d:'Eine Runde ohne Fehler',ok:function(s){return s.perfect>=1;}},
+  {id:'l2',t:'Neugierig',d:'2 Lektionen gespeichert',ok:function(s){return Object.keys(s.lessons).length>=2;}}
+];
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var app = document.getElementById('app');
+var S = load();
+var ui = {screen:'home', quiz:null, msg:'', listening:false};
+
+function load() {
+  var d = {points:0,streak:0,bestStreak:0,correct:0,sessions:0,perfect:0,stickers:0,badges:[],lessons:{},current:''};
+  try { var r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r && typeof r === 'object') Object.assign(d, r); } catch (e) {}
+  if (!Object.keys(d.lessons).length) d.lessons[SAMPLE.lektion] = SAMPLE;
+  if (!d.lessons[d.current]) d.current = Object.keys(d.lessons)[0];
+  return d;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function h(tag, attrs) {
+  var e = document.createElement(tag), k, v;
+  attrs = attrs || {};
+  for (k in attrs) {
+    v = attrs[k];
+    if (k === 'class') e.className = v;
+    else if (k.indexOf('on') === 0) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  Array.prototype.slice.call(arguments, 2).forEach(function add(c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(add); return; }
+    e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  });
+  return e;
+}
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function norm(s) { return String(s).toLowerCase().replace(/[’`´]/g, "'").replace(/[.,!?;:]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function toast(m) { var t = h('div', {}, m); document.getElementById('toast').append(t); setTimeout(function () { t.remove(); }, 2800); }
+function say(text) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = 0.85; speechSynthesis.speak(u);
+}
+function cur() { return S.lessons[S.current]; }
+function go(screen) { ui.screen = screen; ui.msg = ''; render(); }
+
+function rewards() {
+  var lvl = Math.floor(S.points / 100);
+  while (S.stickers < lvl && S.stickers < STICKERS.length) { toast('Neues Sammelstück! ' + STICKERS[S.stickers]); S.stickers++; }
+  BADGES.forEach(function (b) {
+    if (S.badges.indexOf(b.id) < 0 && b.ok(S)) { S.badges.push(b.id); toast('Neues Abzeichen: ' + b.t); }
+  });
+  save();
+}
+
+function buildQuestions(mode, L) {
+  var V = shuffle(L.vokabeln), T = shuffle(L.saetze || []);
+  function vok(v) {
+    var toDe = Math.random() < 0.5, key = toDe ? 'de' : 'en';
+    var others = shuffle(L.vokabeln.filter(function (x) { return x[key] !== v[key]; }).map(function (x) { return x[key]; }));
+    others = others.filter(function (x, i) { return others.indexOf(x) === i; }).slice(0, 3);
+    return {type:'choice', prompt: toDe ? 'Was heißt „' + v.en + '“ auf Deutsch?' : 'Wie heißt „' + v.de + '“ auf Englisch?',
+      say: toDe ? v.en : null, options: shuffle([v[key]].concat(others)), answer: v[key], speakAfter: v.en};
+  }
+  function hoer(v) {
+    var others = shuffle(L.vokabeln.filter(function (x) { return x.de !== v.de; }).map(function (x) { return x.de; })).slice(0, 3);
+    return {type:'choice', prompt:'Hör gut zu. Was bedeutet das Wort?', autoSay: v.en, say: v.en, options: shuffle([v.de].concat(others)), answer: v.de, speakAfter: v.en};
+  }
+  function satz(t) { return {type:'text', prompt: t.luecke, answer: t.loesung}; }
+  function sag(v) { return {type:'say', prompt:'Sag auf Englisch: „' + v.de + '“', answer: v.en, speakAfter: v.en}; }
+  var n = 10;
+  if (mode === 'vokabeln') return V.slice(0, n).map(vok);
+  if (mode === 'hoeren') return V.slice(0, n).map(hoer);
+  if (mode === 'saetze') return T.slice(0, n).map(satz);
+  if (mode === 'sprechen') return V.slice(0, n).map(sag);
+  var mix = V.slice(0, 3).map(vok).concat(V.slice(3, 6).map(hoer), T.slice(0, 3).map(satz), V.slice(6, 8).map(sag));
+  if (mix.length < 4) mix = V.map(vok);
+  return shuffle(mix).slice(0, n);
+}
+function startQuiz(mode) {
+  var qs = buildQuestions(mode, cur());
+  if (!qs.length) return;
+  ui.quiz = {qs: qs, i: 0, right: 0, wrong: 0, done: false, ok: false, spoken: false, hint: false, picked: null};
+  go('quiz');
+}
+function finish(ok) {
+  var q = ui.quiz;
+  if (q.done) return;
+  q.done = true; q.ok = ok;
+  if (ok) { S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); S.correct++; S.points += 10 + (S.streak >= 3 ? 5 : 0); q.right++; }
+  else { S.streak = 0; q.wrong++; }
+  rewards(); render();
+  if (ok) { var i = q.i; setTimeout(function () { if (ui.quiz === q && q.i === i && ui.screen === 'quiz') next(); }, 1000); }
+}
+function next() {
+  var q = ui.quiz;
+  q.i++; q.done = false; q.ok = false; q.spoken = false; q.hint = false; q.picked = null; ui.msg = ''; ui.listening = false;
+  if (q.i >= q.qs.length) { S.sessions++; if (q.wrong === 0) S.perfect++; rewards(); go('end'); return; }
+  render();
+}
+function listen(Q) {
+  if (!SR) return;
+  var r = new SR();
+  r.lang = 'en-GB'; r.maxAlternatives = 3; r.interimResults = false;
+  r.onresult = function (e) {
+    ui.listening = false;
+    var want = norm(Q.answer);
+    var ok = Array.prototype.slice.call(e.results[0]).some(function (a) { var t = norm(a.transcript); return t === want || (' ' + t + ' ').indexOf(' ' + want + ' ') >= 0; });
+    finish(ok);
+  };
+  r.onerror = function () { ui.listening = false; ui.msg = 'Das hat nicht geklappt. Versuch es noch einmal.'; render(); };
+  r.onend = function () { if (ui.listening) { ui.listening = false; ui.msg = 'Ich habe nichts gehört. Versuch es noch einmal.'; render(); } };
+  try { ui.listening = true; ui.msg = ''; r.start(); render(); } catch (e) { ui.listening = false; }
+}
+
+function header() {
+  return h('div', {class:'row'}, h('span', {class:'pill'}, '⭐ ' + S.points), h('span', {class:'pill'}, 'Level ' + (Math.floor(S.points / 100) + 1)), h('span', {class:'pill'}, '🔥 ' + S.streak));
+}
+function homeV() {
+  var L = cur(), names = Object.keys(S.lessons), hasS = (L.saetze || []).length > 0;
+  var sel = h('select', {onchange: function (e) { S.current = e.target.value; save(); render(); }},
+    names.map(function (n) { return h('option', {value: n, selected: n === S.current}, n); }));
+  return h('div', {},
+    h('div', {class:'card'}, h('h1', {}, 'Englisch Lernhilfe'), header(),
+      h('div', {class:'bar'}, h('i', {style:'width:' + (S.points % 100) + '%'})),
+      h('div', {}, 'Noch ' + (100 - S.points % 100) + ' Punkte bis zum nächsten Sammelstück ' + (S.stickers < STICKERS.length ? '❓' : '🏆'))),
+    h('div', {class:'card'}, h('h2', {}, 'Lektion'), sel,
+      h('button', {onclick: function () { startQuiz('mix'); }}, '🎲 Gemischte Runde'),
+      h('button', {onclick: function () { startQuiz('vokabeln'); }}, '📖 Vokabeln'),
+      h('button', {onclick: function () { startQuiz('hoeren'); }}, '🔊 Hören'),
+      h('button', {onclick: function () { startQuiz('saetze'); }, disabled: !hasS}, '✏️ Lückensätze'),
+      h('button', {onclick: function () { startQuiz('sprechen'); }}, '🎤 Sprechen')),
+    h('button', {class:'alt', onclick: function () { go('sammlung'); }}, '🏅 Sammlung und Abzeichen'),
+    h('button', {class:'alt', onclick: function () { go('lekt'); }}, '📚 Lektionen verwalten'));
+}
+function quizV() {
+  var q = ui.quiz, Q = q.qs[q.i], box = h('div', {class:'card'});
+  box.append(h('div', {class:'row'}, h('span', {class:'pill'}, 'Frage ' + (q.i + 1) + ' von ' + q.qs.length), h('span', {class:'pill'}, '🔥 ' + S.streak), h('span', {class:'pill'}, '⭐ ' + S.points)));
+  box.append(h('div', {class:'bar'}, h('i', {style:'width:' + (q.i / q.qs.length * 100) + '%'})));
+  box.append(h('div', {class:'q'}, Q.prompt));
+  if (Q.say) box.append(h('button', {class:'alt', onclick: function () { say(Q.say); }}, '🔊 Anhören'));
+  if (Q.autoSay && !q.spoken) { q.spoken = true; setTimeout(function () { say(Q.autoSay); }, 250); }
+  if (Q.type === 'choice') {
+    Q.options.forEach(function (o) {
+      var cls = 'opt' + (q.done ? (o === Q.answer ? ' good' : (o === q.picked ? ' bad' : '')) : '');
+      box.append(h('button', {class: cls, disabled: q.done, onclick: function () { q.picked = o; finish(o === Q.answer); }}, o));
+    });
+  } else if (Q.type === 'text') {
+    var inp = h('input', {type:'text', autocapitalize:'off', autocomplete:'off', spellcheck:'false', placeholder:'Deine Antwort', disabled: q.done});
+    var check = function () { if (inp.value.trim()) finish(Q.answer.split('/').map(norm).indexOf(norm(inp.value)) >= 0); };
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); });
+    box.append(inp);
+    if (q.hint) box.append(h('div', {class:'msg'}, 'Tipp: beginnt mit „' + Q.answer.charAt(0) + '“'));
+    if (!q.done) {
+      box.append(h('button', {onclick: check}, 'Prüfen'));
+      if (!q.hint) box.append(h('button', {class:'alt small', onclick: function () { q.hint = true; render(); }}, '💡 Tipp'));
+    }
+  } else if (Q.type === 'say' && !q.done) {
+    if (SR) box.append(h('button', {onclick: function () { listen(Q); }, disabled: ui.listening}, ui.listening ? '🎤 Ich höre zu …' : '🎤 Sprechen'));
+    else box.append(h('button', {onclick: function () { finish(true); }}, '✅ Ich habe es laut gesagt'));
+    box.append(h('button', {class:'alt small', onclick: next}, 'Überspringen'));
+  }
+  if (ui.msg) box.append(h('div', {class:'msg err'}, ui.msg));
+  if (q.done) {
+    box.append(h('div', {class:'msg ' + (q.ok ? 'ok' : 'err')}, q.ok ? '✅ Richtig!' : '❌ Richtig ist: ' + Q.answer.split('/')[0]));
+    if (Q.speakAfter) box.append(h('button', {class:'alt small', onclick: function () { say(Q.speakAfter); }}, '🔊 ' + Q.speakAfter));
+    box.append(h('button', {onclick: next}, 'Weiter'));
+  }
+  box.append(h('button', {class:'alt small', onclick: function () { go('home'); }}, 'Beenden'));
+  return h('div', {}, box);
+}
+function endV() {
+  var q = ui.quiz, total = q.right + q.wrong;
+  return h('div', {class:'card'}, h('div', {class:'big'}, q.wrong === 0 ? '🏆' : '🎉'), h('h2', {}, 'Runde geschafft!'),
+    h('p', {}, q.right + ' von ' + total + ' richtig.'), header(),
+    h('div', {class:'bar'}, h('i', {style:'width:' + (S.points % 100) + '%'})),
+    h('button', {onclick: function () { go('home'); }}, 'Zurück zum Start'));
+}
+function sammV() {
+  var grid = h('div', {class:'grid'}, STICKERS.map(function (s, i) { return h('div', {class:'st' + (i < S.stickers ? '' : ' lock')}, i < S.stickers ? s : '❓'); }));
+  var bl = BADGES.map(function (b) {
+    var has = S.badges.indexOf(b.id) >= 0;
+    return h('div', {class:'badge' + (has ? '' : ' lock')}, h('span', {class:'st'}, has ? '🏅' : '🔒'), h('div', {}, h('b', {}, b.t), h('div', {}, b.d)));
+  });
+  return h('div', {}, h('div', {class:'card'}, h('h2', {}, 'Sammelstücke (' + S.stickers + ' von ' + STICKERS.length + ')'), grid),
+    h('div', {class:'card'}, h('h2', {}, 'Abzeichen'), bl),
+    h('button', {onclick: function () { go('home'); }}, 'Zurück'));
+}
+function parseLesson(txt) {
+  var o;
+  try { o = JSON.parse(txt.trim().replace(/^\x60{3}(?:json)?/i, '').replace(/\x60{3}$/, '').trim()); }
+  catch (e) { throw new Error('Das ist kein gültiger Text im JSON-Format. Bitte den Text von Copilot vollständig einfügen.'); }
+  if (!o || typeof o !== 'object') throw new Error('Das ist keine Lektion.');
+  var str = function (x) { return typeof x === 'string' ? x.trim().slice(0, 120) : ''; };
+  var vok = (Array.isArray(o.vokabeln) ? o.vokabeln : []).map(function (v) { return {en: str(v && v.en), de: str(v && v.de)}; }).filter(function (v) { return v.en && v.de; });
+  var sat = (Array.isArray(o.saetze) ? o.saetze : []).map(function (t) { return {luecke: str(t && t.luecke), loesung: str(t && t.loesung)}; }).filter(function (t) { return t.luecke && t.loesung; });
+  if (vok.length < 2) throw new Error('Es werden mindestens 2 Vokabeln gebraucht.');
+  var name = str(o.lektion).replace(/^_+/, '') || 'Lektion ' + (Object.keys(S.lessons).length + 1);
+  return {lektion: name, vokabeln: vok, saetze: sat};
+}
+var PROMPT = 'Schau dir das Foto der Buchseite an (Englisch, Klasse 5, Cornelsen access). Erzeuge daraus genau eine Lektion als JSON, ohne weiteren Text, im Format: {"lektion":"Unit 1 Seite 12","vokabeln":[{"en":"dog","de":"Hund"}],"saetze":[{"luecke":"I ___ a dog. (haben)","loesung":"have"}]}. Nimm alle Vokabeln der Seite. Erzeuge 5 bis 10 Lückensätze mit der deutschen Hilfe in Klammern. Mehrere richtige Lösungen trennst du mit /.';
+function lektV() {
+  var ta = h('textarea', {placeholder:'Text von Copilot hier einfügen'});
+  var out = h('div', {class:'msg'});
+  var list = Object.keys(S.lessons).map(function (n) {
+    return h('div', {class:'row'}, h('span', {class:'pill'}, n + ' (' + S.lessons[n].vokabeln.length + ' Vokabeln)'),
+      h('button', {class:'small alt', onclick: function () {
+        if (Object.keys(S.lessons).length < 2) { out.textContent = 'Die letzte Lektion bleibt.'; return; }
+        if (confirm('Lektion löschen?')) { delete S.lessons[n]; if (S.current === n) S.current = Object.keys(S.lessons)[0]; save(); render(); }
+      }}, 'Löschen'));
+  });
+  return h('div', {},
+    h('div', {class:'card'}, h('h2', {}, 'Gespeicherte Lektionen'), list),
+    h('div', {class:'card'}, h('h2', {}, 'Neue Lektion'),
+      h('p', {}, '1. Anweisung kopieren. 2. In Copilot einfügen und ein Foto der Buchseite mitschicken. 3. Antwort hier einfügen.'),
+      h('button', {class:'alt', onclick: function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(PROMPT).then(function () { out.className = 'msg ok'; out.textContent = 'Anweisung kopiert.'; }, function () { out.className = 'msg err'; out.textContent = 'Kopieren nicht möglich.'; });
+      }}, '📋 Anweisung für Copilot kopieren'), ta,
+      h('button', {onclick: function () {
+        try { var L = parseLesson(ta.value); S.lessons[L.lektion] = L; S.current = L.lektion; rewards(); toast('Lektion gespeichert: ' + L.lektion); go('home'); }
+        catch (e) { out.className = 'msg err'; out.textContent = e.message; }
+      }}, 'Lektion speichern'), out),
+    h('button', {class:'alt', onclick: function () { go('home'); }}, 'Zurück'),
+    h('button', {class:'alt small', onclick: function () { if (confirm('Alles zurücksetzen? Punkte, Sammlung und Lektionen gehen verloren.')) { localStorage.removeItem(KEY); S = load(); go('home'); } }}, 'Alles zurücksetzen'));
+}
+var VIEWS = {home: homeV, quiz: quizV, end: endV, sammlung: sammV, lekt: lektV};
+function render() { app.replaceChildren(VIEWS[ui.screen]()); window.scrollTo(0, 0); }
+render();
+})();
+</script>
+</body>
+</html>
