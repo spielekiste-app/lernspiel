@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>JKLearn – Einführung, Probe für Version 1.1</title>
+<style>
+  /* Farben nach "JKC Werkzeuge – Gestaltungsvorgaben", Werte wie Player.module.scss */
+  :root {
+    --magenta: #AF0A78; --magentaDunkel: #8A0860; --magentaHell: #FBEAF4;
+    --grau: #7D7D7D; --text: #323130; --rahmenKarte: #E1DFDD; --rahmen: #C8C6C4;
+    --flaeche: #FAF9F8; --deaktiviert: #F3F2F1;
+    --gruen: #107c10; --gruenHell: #dff6dd; --rot: #a4262c; --rotHell: #fde7e9;
+  }
+  body { margin: 0; padding: 24px; background: #fff; font-family: Calibri, 'Segoe UI', sans-serif; color: var(--text); }
+  .seite { max-width: 900px; margin: 0 auto; }
+
+  /* Steuerleiste der Probe, nicht Teil des Players */
+  .probe { border: 1px dashed var(--rahmen); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 14px; color: var(--grau); }
+  .probe b { color: var(--text); }
+  .probe .zeile { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+  .probe button { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid var(--rahmen); border-radius: 4px; background: #fff; color: var(--text); cursor: pointer; }
+  .probe button.an { border-color: var(--magenta); color: var(--magenta); font-weight: 700; background: var(--magentaHell); }
+
+  /* Player, Stand 1.0 */
+  .player {
+    font-family: Calibri, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.5; max-width: 900px;
+    color: var(--text); background: #fff; border: 1px solid var(--rahmenKarte); border-top: 4px solid var(--magenta);
+    border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); padding: 20px 24px 24px 24px; box-sizing: border-box;
+  }
+  .titel { margin: 0; font-size: 32px; font-weight: 700; color: var(--magenta); line-height: 1.25; }
+  .meta { color: var(--grau); font-size: 14px; }
+  .kopf { margin-bottom: 12px; }
+  .fortschrittText { font-weight: 700; font-size: 16px; }
+  .balken { height: 6px; background: var(--deaktiviert); border-radius: 3px; overflow: hidden; margin: 4px 0; }
+  .balkenWert { height: 100%; background: var(--magenta); transition: width 0.2s; }
+  .schritt { padding: 12px 0; min-height: 120px; }
+  .absatz { white-space: pre-line; margin: 0 0 12px 0; }
+  .bild { display: block; max-width: 100%; height: auto; margin: 4px 0 16px 0; }
+  .video { width: 100%; max-height: 506px; background: #000; display: block; }
+  .navigation { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .knopf { font-family: inherit; font-size: 14px; font-weight: 700; min-height: 32px; padding: 4px 16px; border: 1px solid var(--magenta); border-radius: 4px; background: #fff; color: var(--magenta); cursor: pointer; }
+  .knopf:hover:not(:disabled) { background: var(--magentaHell); }
+  .knopf:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
+  .knopf:disabled { border-color: var(--rahmen); background: var(--deaktiviert); color: var(--grau); cursor: default; }
+  .haupt { background: var(--magenta); color: #fff; }
+  .haupt:hover:not(:disabled) { background: var(--magentaDunkel); border-color: var(--magentaDunkel); }
+  .klein { min-width: 36px; padding: 0 8px; }
+  .frage { font-weight: 600; margin: 0 0 8px 0; }
+  .liste { list-style: none; padding: 0; margin: 0 0 8px 0; }
+  .reihe { border: 1px solid var(--rahmen); border-radius: 4px; padding: 8px 12px; margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .reiheText { flex: 1; min-width: 200px; }
+  .reiheKnoepfe { display: flex; gap: 4px; }
+  .richtig { border-color: var(--gruen); background: var(--gruenHell); }
+  .falsch { border-color: var(--rot); background: var(--rotHell); }
+  .rueckmeldung { margin-top: 4px; font-size: 14px; }
+  .wertung { margin-top: 12px; font-weight: 700; }
+  .hinweis { color: var(--grau); font-style: italic; }
+
+  /* Vorschlag 1.1: groessere Schrift, schmalere Textspalte. Bilder und Video nutzen weiter die volle Breite. */
+  .v11 .player { font-size: 18px; line-height: 1.6; }
+  .v11 .absatz, .v11 .frage, .v11 .liste, .v11 .rueckmeldung { max-width: 680px; }
+  .v11 .rueckmeldung { font-size: 16px; }
+
+  /* Anmerkung zur Probe unter dem Player */
+  .anmerkung { margin-top: 16px; padding: 12px 16px; background: var(--flaeche); border-left: 4px solid var(--rahmen); border-radius: 4px; font-size: 14px; line-height: 1.45; }
+  .anmerkung h4 { margin: 0 0 6px 0; font-size: 14px; color: var(--grau); text-transform: uppercase; letter-spacing: 0.04em; }
+  .anmerkung p { margin: 4px 0; }
+  .anmerkung code { font-size: 13px; background: #fff; border: 1px solid var(--rahmenKarte); border-radius: 3px; padding: 0 3px; }
+</style>
+</head>
+<body>
+<div class="seite v11" id="seite">
+
+  <div class="probe">
+    <div class="zeile"><b>Probe für Version 1.1</b>&nbsp;– nur zur Ansicht, nicht Teil des Players. Kapitel 2 vollständig, ohne die Frage am Ende.</div>
+    <div class="zeile">Schritt: <span id="sprung"></span></div>
+    <div class="zeile">Schrift:
+      <button id="s11" class="an">1.1: 18 px, Zeilenabstand 1,6, Text bis 680 px</button>
+      <button id="s10">1.0: 16 px, Zeilenabstand 1,5, Text bis 900 px</button>
+    </div>
+  </div>
+
+  <div class="player">
+    <div class="kopf">
+      <h2 class="titel">JKLearn – Einführung</h2>
+      <div class="meta">Version 1.1 · etwa 10 Minuten · 3 Kapitel · bestanden ab 80 %</div>
+    </div>
+    <div class="fortschrittText">Kapitel 2 von 3: Eine Schulung durchführen</div>
+    <div class="balken"><div class="balkenWert" id="balken"></div></div>
+    <div class="meta" id="zaehler"></div>
+    <div class="schritt" id="schritt"></div>
+    <div class="navigation">
+      <button class="knopf" id="zurueck">Zurück</button>
+      <button class="knopf haupt" id="weiter">Weiter</button>
+    </div>
+  </div>
+
+  <div class="anmerkung" id="anmerkung"></div>
+</div>
+
+<script>
+// ---------- Bilder (SVG, neu gezeichnet nach den Bildschirmfotos) ----------
+const M = '#AF0A78', T = '#323130', G = '#7D7D7D', R = '#C8C6C4', RK = '#E1DFDD', F = '#FAF9F8', MH = '#FBEAF4';
+const SCHRIFT = "font-family=\"Calibri, 'Segoe UI', sans-serif\"";
+
+function marke(x, y, n) {
+  return `<circle cx="${x}" cy="${y}" r="11" fill="${M}"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" ${SCHRIFT}>${n}</text>`;
+}
+function rahmen(x, titel) {
+  return `<rect x="${x}" y="10" width="246" height="190" rx="8" fill="#fff" stroke="${RK}"/>
+    <rect x="${x}" y="10" width="246" height="28" rx="8" fill="${F}"/><rect x="${x}" y="30" width="246" height="8" fill="${F}"/>
+    <line x1="${x}" y1="38" x2="${x + 246}" y2="38" stroke="${RK}"/>
+    <text x="${x + 12}" y="29" font-size="13" fill="${G}" ${SCHRIFT}>${titel}</text>`;
+}
+function kachel(x, y, w, h, titel, aktiv) {
+  const kante = aktiv ? M : R;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#fff" stroke="${aktiv ? M : RK}" stroke-width="${aktiv ? 2 : 1}"/>
+    <rect x="${x}" y="${y}" width="${w}" height="4" rx="2" fill="${kante}"/>
+    <circle cx="${x + w / 2}" cy="${y + 24}" r="10" fill="${aktiv ? M : R}"/>
+    <text x="${x + w / 2}" y="${y + h - 10}" text-anchor="middle" font-size="12" font-weight="700" fill="${aktiv ? T : G}" ${SCHRIFT}>${titel}</text>`;
+}
+// Kachel als Streifen, damit lange Titel in die schmale Seite passen
+function streifen(x, y, titel, aktiv) {
+  return `<rect x="${x}" y="${y}" width="218" height="38" rx="6" fill="#fff" stroke="${aktiv ? M : RK}" stroke-width="${aktiv ? 2 : 1}"/>
+    <rect x="${x}" y="${y}" width="4" height="38" rx="2" fill="${aktiv ? M : R}"/>
+    <circle cx="${x + 24}" cy="${y + 19}" r="9" fill="${aktiv ? M : R}"/>
+    <text x="${x + 42}" y="${y + 24}" font-size="13" font-weight="700" fill="${aktiv ? T : G}" ${SCHRIFT}>${titel}</text>`;
+}
+function pfeil(x) {
+  return `<path d="M${x} 105 h18" stroke="${M}" stroke-width="2.5"/><path d="M${x + 16} 99 l8 6 l-8 6 z" fill="${M}"/>`;
+}
+
+const bildWeg = `<svg class="bild" viewBox="0 0 820 210" role="img" aria-label="Weg zu den Pflichtschulungen: Auf der Startseite von JKShare die Kachel JKLearn, auf der Seite JKLearn die Kachel Pflichtschulungen, auf der Seite Pflichtschulungen bei einer offenen Schulung Starten.">
+  ${rahmen(0, 'JKShare')}
+  ${kachel(18, 62, 96, 92, 'JKTools', false)}
+  ${kachel(132, 62, 96, 92, 'JKLearn', true)}
+  ${marke(226, 62, 1)}
+  ${pfeil(256)}
+  ${rahmen(287, 'JKLearn')}
+  ${streifen(301, 56, 'Pflichtschulungen', true)}
+  ${streifen(301, 104, 'Alle Schulungen', false)}
+  ${streifen(301, 152, 'Verwaltung', false)}
+  ${marke(519, 56, 2)}
+  ${pfeil(543)}
+  ${rahmen(574, 'Pflichtschulungen')}
+  <text x="588" y="64" font-size="13" font-weight="700" fill="${T}" ${SCHRIFT}>Offen</text>
+  <rect x="588" y="72" width="218" height="34" rx="4" fill="#fff" stroke="${R}"/>
+  <text x="598" y="94" font-size="12" fill="${T}" ${SCHRIFT}>JKLearn – Einführung</text>
+  <rect x="740" y="78" width="58" height="22" rx="4" fill="${M}"/>
+  <text x="769" y="93" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" ${SCHRIFT}>Starten</text>
+  ${marke(798, 76, 3)}
+  <text x="588" y="134" font-size="13" font-weight="700" fill="${T}" ${SCHRIFT}>Erledigt</text>
+  <rect x="588" y="142" width="218" height="34" rx="4" fill="${F}" stroke="${RK}"/>
+  <text x="598" y="164" font-size="12" fill="${G}" ${SCHRIFT}>Weitere Schulung, bestanden</text>
+</svg>`;
+
+// Legende: Symbole vereinfacht nachgezeichnet (Original: Fluent-Symbole PDF, Video, Volume3, Photo2, ReadingMode, TouchPointer, Ribbon)
+function symbol(art, f) {
+  switch (art) {
+    case 'pdf': return `<rect x="-7" y="-9" width="14" height="18" rx="2" fill="none" stroke="${f}" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="6.5" font-weight="700" fill="${f}" ${SCHRIFT}>PDF</text>`;
+    case 'video': return `<rect x="-9" y="-6" width="12" height="12" rx="2" fill="none" stroke="${f}" stroke-width="1.6"/><path d="M4 -2 l6 -4 v12 l-6 -4 z" fill="none" stroke="${f}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    case 'audio': return `<path d="M-9 -3 h4 l5 -5 v16 l-5 -5 h-4 z" fill="none" stroke="${f}" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 -4 q3 4 0 8 M6 -7 q6 7 0 14" fill="none" stroke="${f}" stroke-width="1.6"/>`;
+    case 'bilder': return `<rect x="-9" y="-8" width="18" height="16" rx="2" fill="none" stroke="${f}" stroke-width="1.6"/><path d="M-7 6 l5 -6 l4 4 l2 -2 l4 4" fill="none" stroke="${f}" stroke-width="1.6"/><circle cx="4" cy="-3" r="1.8" fill="${f}"/>`;
+    case 'lesen': return `<path d="M0 -6 q-5 -3 -10 -2 v14 q5 -1 10 2 q5 -3 10 -2 v-14 q-5 -1 -10 2 z M0 -6 v14" fill="none" stroke="${f}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    case 'interaktiv': return `<path d="M-5 -9 v14 l4 -3 l3 6 l3 -1.5 l-3 -6 h5 z" fill="none" stroke="${f}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    case 'erfolg': return `<circle cx="0" cy="-3" r="6" fill="none" stroke="${f}" stroke-width="1.6"/><path d="M-4 2 l-3 8 l4 -2 l3 3 M4 2 l3 8 l-4 -2 l-3 3" fill="none" stroke="${f}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  }
+}
+function merkmal(x, art, text, aktiv, zusatz) {
+  const kreis = aktiv ? `<circle r="20" fill="${M}"/>` : `<circle r="19.5" fill="#fff" stroke="${R}"/>`;
+  return `<g transform="translate(${x} 62)">${kreis}${symbol(art, aktiv ? '#fff' : R)}</g>
+    <text x="${x}" y="102" text-anchor="middle" font-size="14" ${aktiv ? 'font-weight="700"' : ''} fill="${aktiv ? T : G}" ${SCHRIFT}>${text}</text>
+    ${zusatz ? `<text x="${x}" y="119" text-anchor="middle" font-size="13" fill="${G}" ${SCHRIFT}>${zusatz}</text>` : ''}`;
+}
+const bildLegende = `<svg class="bild" viewBox="0 0 820 134" role="img" aria-label="Legende dieser Schulung: PDF nicht enthalten. Video, Audio, Bilder, Lesen, Interaktiv und Erfolgskontrolle ab 80 Prozent enthalten.">
+  <rect x="0.5" y="0.5" width="819" height="133" rx="8" fill="${F}" stroke="${RK}"/>
+  <text x="16" y="26" font-size="14" font-weight="700" fill="${G}" ${SCHRIFT}>Medien</text>
+  ${merkmal(58, 'pdf', 'PDF', false)}${merkmal(150, 'video', 'Video', true)}${merkmal(242, 'audio', 'Audio', true)}${merkmal(334, 'bilder', 'Bilder', true)}
+  <text x="430" y="26" font-size="14" font-weight="700" fill="${G}" ${SCHRIFT}>Technik</text>
+  ${merkmal(472, 'lesen', 'Lesen', true)}${merkmal(566, 'interaktiv', 'Interaktiv', true)}
+  <text x="654" y="26" font-size="14" font-weight="700" fill="${G}" ${SCHRIFT}>Erfolgskontrolle</text>
+  ${merkmal(712, 'erfolg', 'Erfolgskontrolle', true, 'ab 80 %')}
+</svg>`;
+
+function station(x, n, zeile1, zeile2) {
+  return `<rect x="${x}" y="22" width="148" height="76" rx="8" fill="#fff" stroke="${RK}"/>
+    <rect x="${x}" y="22" width="148" height="4" rx="2" fill="${M}"/>
+    ${marke(x + 18, 46, n)}
+    <text x="${x + 74}" y="70" text-anchor="middle" font-size="13" fill="${T}" ${SCHRIFT}>${zeile1}</text>
+    <text x="${x + 74}" y="87" text-anchor="middle" font-size="13" font-weight="700" fill="${T}" ${SCHRIFT}>${zeile2}</text>`;
+}
+function kurzpfeil(x) { return `<path d="M${x} 60 h8" stroke="${M}" stroke-width="2.5"/><path d="M${x + 7} 55 l7 5 l-7 5 z" fill="${M}"/>`; }
+const bildAblauf = `<svg class="bild" viewBox="0 0 820 112" role="img" aria-label="Ablauf in fünf Schritten: Kachel JKLearn, Kachel Pflichtschulungen, Starten, Schulung starten, Weiter bis Ergebnis anzeigen.">
+  ${station(0, 1, 'Kachel', '"JKLearn"')}${kurzpfeil(151)}
+  ${station(168, 2, 'Kachel', '"Pflichtschulungen"')}${kurzpfeil(319)}
+  ${station(336, 3, 'Offene Schulung', '"Starten"')}${kurzpfeil(487)}
+  ${station(504, 4, 'Legende, dann', '"Schulung starten"')}${kurzpfeil(655)}
+  ${station(672, 5, '"Weiter" bis', '"Ergebnis anzeigen"')}
+</svg>`;
+
+// ---------- Untertitel des Pilotvideos (aus legende-startansicht.vtt; file:// laedt keine Spur von der Platte) ----------
+const vtt = `WEBVTT
+
+1
+00:00:00.800 --> 00:00:04.946
+Bevor Sie eine Schulung starten, sehen Sie die Startansicht.
+
+2
+00:00:05.200 --> 00:00:12.471
+Unter dem Titel wird eine Legende in Form von Symbolen angezeigt. Sie zeigt, was Sie in der Schulung erwartet.
+
+3
+00:00:13.000 --> 00:00:15.774
+In der ersten Gruppe sehen Sie die Medien.
+
+4
+00:00:17.000 --> 00:00:22.256
+In der zweiten Gruppe sehen Sie die Technik, welche in der Schulung eingesetzt wird.
+
+5
+00:00:22.800 --> 00:00:29.258
+Die dritte Gruppe ist die Erfolgskontrolle. Darunter steht, ab wie viel Prozent Sie bestehen.
+
+6
+00:00:30.400 --> 00:00:34.014
+Zutreffende Symbole werden farbig hervorgehoben.
+
+7
+00:00:36.400 --> 00:00:42.106
+So wissen Sie vorher, ob Sie Ton brauchen und ob am Ende eine Erfolgskontrolle wartet.
+
+8
+00:00:42.500 --> 00:00:45.160
+Mit „Schulung starten“ beginnen Sie die Schulung.
+`;
+const vttUrl = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
+const VIDEO = '../../../videos/pilot/legende-startansicht/legende-startansicht.mp4';
+
+// ---------- Schritte der Probe (Kapitel 2, Version 1.1) ----------
+const p = (t) => `<p class="absatz">${t}</p>`;
+const schritte = [
+  { id: 's3', nr: 3, html: () =>
+      p('Auf der Startseite von "JKShare" öffnen Sie die Kachel "JKLearn".') + bildWeg,
+    anm: `<p><b>Befund 1.0:</b> Der Text nannte Kachel und Startseite, nicht die Seite "Pflichtschulungen".</p>
+      <p><b>Änderung:</b> Weg über "JKShare", "JKLearn", "Pflichtschulungen" als Bild. Text auf einen Satz gekürzt, das Bild erklärt den Rest (Timo, 2026-12-04).</p>
+      <p><b>Bild:</b> neu gezeichnet als SVG, vereinfacht, nach den Kacheln aus <code>15-JKLearn-Einstiegsseite.ps1</code>. Die Kachel "Verwaltung" ist ausgegraut, weil sie nur für Schulungsmanager gedacht ist.</p>
+      <p><b>Schema 1.1:</b> Textschritt mit Bild an beliebiger Stelle. Vorschlag: <code>absaetze</code> nimmt neben Text auch <code>{ "bild": "medien/weg-pflichtschulungen.svg", "alt": "…" }</code> auf.</p>
+      <p><b>Folge für den Player:</b> "Bilder" ist in der Legende heute nur bei einem Schritt <code>bild</code> aktiv. <code>legende.ts</code> muss Bilder im Textschritt mitzählen. Sonst bliebe "Bilder" grau.</p>` },
+  { id: 's4', nr: 4, html: () =>
+      `<p class="frage">Die Legende der Startansicht</p>
+       <video class="video" controls preload="metadata" src="${VIDEO}"><track kind="subtitles" srclang="de" label="Deutsch" src="${vttUrl}"></video>`,
+    anm: `<p><b>Befund 1.0:</b> Die Legende war nur beschrieben, nicht gezeigt.</p>
+      <p><b>Änderung:</b> Schritt <code>video</code> mit dem Pilotvideo. Untertitel sind aus und lassen sich im Video über das Menü einschalten (Timo, 2026-12-04). Der Textschritt danach entfällt. Neu im Video (f6b, f7a): "Mit „Schulung starten“ beginnen Sie die Schulung." Die Lernende tippt auf die Schaltfläche. Länge jetzt 48,5 s.</p>
+      <p><b>Folge für den Player:</b> <code>Schritte.tsx</code> setzt die Untertitelspur heute mit <code>default</code>, also eingeschaltet. In 1.1 ohne <code>default</code>.</p>
+      <p><b>Probe:</b> Das Video wird aus <code>C:\Entwicklung\JKLearn\videos\pilot\legende-startansicht\</code> geladen. Die Untertitel stehen in dieser Datei, weil der Browser VTT nicht von der Platte lädt.</p>` },
+  { id: 's5', nr: 5, html: () =>
+      p('Nach jeder Antwort geht es mit "Weiter" voran.') +
+      p('Punkte gibt es nur für den ersten Versuch. Die Rückmeldung zeigt die Lösung.') +
+      p('Am Ende folgt "Ergebnis anzeigen".'),
+    anm: `<p><b>Probe Schrift:</b> unveränderter Textschritt (1.0: s5). Oben zwischen 1.0 und 1.1 umschalten.</p>
+      <p><b>Gewählt 1.1 (Timo, 2026-12-04):</b> Fließtext 18 px, Zeilenabstand 1,6, Textspalte bis 680 px. Damit etwa 80 statt etwa 120 Zeichen je Zeile. Bilder und Video bleiben breit.</p>` },
+  { id: 's6', nr: 6, html: () =>
+      p('Unterbrechen Sie eine Schulung, bleibt Ihr Fortschritt nur in diesem Browser gespeichert.') +
+      p('Beim nächsten Öffnen wählen Sie "Fortsetzen" oder "Neu beginnen".') +
+      p('In einem anderen Browser oder an einem anderen Rechner beginnen Sie neu.'),
+    anm: `<p><b>Probe Schrift:</b> zweiter unveränderter Textschritt (1.0: s6), längere Sätze.</p>` },
+  { id: 's7', nr: 7, html: () =>
+      p('Hier sehen Sie den Weg durch eine Schulung noch einmal im Überblick.') + bildAblauf,
+    anm: `<p><b>Änderung:</b> neuer Textschritt mit Bild. Er fasst den Weg aus Kapitel 2 zusammen.</p>
+      <p><b>Entschieden (f3a):</b> Der Schritt bleibt als Zusammenfassung von Kapitel 2, obwohl die Reihenfolge-Übung entfällt (f1b).</p>` },
+  { id: 's8', nr: 8, typ: 'reihenfolge',
+    aufgabe: 'Manche Aufgaben fragen nach einer Reihenfolge. Probieren Sie es aus: Bringen Sie die Wochentage in die richtige Reihenfolge. Mit ▲ und ▼ verschieben Sie einen Eintrag.',
+    elemente: [
+      { id: 'e1', text: 'Montag' },
+      { id: 'e2', text: 'Dienstag' },
+      { id: 'e3', text: 'Mittwoch' },
+      { id: 'e4', text: 'Donnerstag' }
+    ],
+    mischung: ['e3', 'e1', 'e4', 'e2'],
+    rueckmeldung: 'So funktionieren alle Aufgaben zur Reihenfolge. Dieses Beispiel zählt nicht für das Ergebnis.',
+    punkte: 10,
+    beispiel: true,
+    anm: `<p><b>Befund 1.0:</b> Die Reihenfolge-Übung (1.0: s7) fragte Nachweis und "Meine Nachweise" ab. Beides wird erst in Kapitel 3 erklärt.</p>
+      <p><b>Änderung (f1b):</b> Die Übung entfällt. Stattdessen ein einfaches Beispiel, das nur die Bedienung mit ▲ und ▼ zeigt. Es zählt nicht für das Ergebnis.</p>
+      <p><b>Schema 1.1 (f4b):</b> Kennzeichen <code>beispiel: true</code> an Aufgaben, <code>punkte</code> bleibt Pflicht. Der Player zeigt bei einem Beispiel keine Punkte und zählt sie nicht für das Ergebnis. Ein Beispiel macht in der Legende "Interaktiv" aktiv, aber nicht "Erfolgskontrolle".</p>
+      <p><b>Folge:</b> Die erreichbaren Punkte sinken von 70 auf 60. Nachweis und "Meine Nachweise" bleiben in Kapitel 3 abgefragt (Zuordnung, Fehler finden).</p>` }
+];
+
+// ---------- Ablauf ----------
+const GESAMT = 16; // Version 1.1: Kapitel 1 mit 2, Kapitel 2 mit 7, Kapitel 3 mit 7 Schritten
+let index = 0;
+const zustand = {};
+
+function reihenfolge(s) {
+  const z = zustand[s.id] ??= { folge: s.mischung.slice(), erledigt: false };
+  const nachId = Object.fromEntries(s.elemente.map((e) => [e.id, e]));
+  const zeilen = z.folge.map((id, i) => {
+    const kl = z.erledigt ? (s.elemente[i].id === id ? ' richtig' : ' falsch') : '';
+    const knoepfe = z.erledigt ? '' : `<span class="reiheKnoepfe">
+        <button class="knopf klein" data-auf="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Nach oben">▲</button>
+        <button class="knopf klein" data-ab="${i}" ${i === z.folge.length - 1 ? 'disabled' : ''} aria-label="Nach unten">▼</button></span>`;
+    return `<li class="reihe${kl}"><span class="reiheText">${nachId[id].text}</span>${knoepfe}</li>`;
+  }).join('');
+  let fuss;
+  if (z.erledigt) {
+    const richtige = z.folge.filter((id, i) => s.elemente[i].id === id).length;
+    const punkte = richtige === s.elemente.length ? s.punkte : 0;
+    fuss = `<div class="rueckmeldung">Richtige Reihenfolge: ${s.elemente.map((e, i) => `${i + 1}. ${e.text}`).join('  ')} – ${s.rueckmeldung}</div>
+      ${s.beispiel ? '' : `<div class="wertung">${punkte} von ${s.punkte} Punkten</div>`}`;
+  } else {
+    fuss = `<button class="knopf haupt" id="pruefen">Antwort prüfen</button>`;
+  }
+  return `<p class="frage">${s.aufgabe}</p><ol class="liste">${zeilen}</ol>${fuss}`;
+}
+
+function zeigen() {
+  const s = schritte[index];
+  const box = document.getElementById('schritt');
+  box.innerHTML = s.typ === 'reihenfolge' ? reihenfolge(s) : s.html();
+  document.getElementById('anmerkung').innerHTML = `<h4>Anmerkung zur Probe · ${s.id}</h4>${s.anm}`;
+  document.getElementById('zaehler').textContent = `Schritt ${s.nr} von ${GESAMT}`;
+  document.getElementById('balken').style.width = `${(s.nr / GESAMT) * 100}%`;
+  document.getElementById('zurueck').disabled = index === 0;
+  document.getElementById('weiter').disabled = index === schritte.length - 1 || (s.typ === 'reihenfolge' && !zustand[s.id]?.erledigt);
+  document.querySelectorAll('#sprung button').forEach((b, i) => b.classList.toggle('an', i === index));
+
+  if (s.typ === 'reihenfolge') {
+    const z = zustand[s.id];
+    box.querySelectorAll('[data-auf]').forEach((b) => b.onclick = () => { const i = +b.dataset.auf; z.folge.splice(i - 1, 0, z.folge.splice(i, 1)[0]); zeigen(); });
+    box.querySelectorAll('[data-ab]').forEach((b) => b.onclick = () => { const i = +b.dataset.ab; z.folge.splice(i + 1, 0, z.folge.splice(i, 1)[0]); zeigen(); });
+    const pr = document.getElementById('pruefen');
+    if (pr) pr.onclick = () => { z.erledigt = true; zeigen(); };
+  }
+}
+
+document.getElementById('sprung').innerHTML = schritte.map((s, i) => `<button data-i="${i}">${s.id}</button>`).join('') +
+  ' <button id="neu">Übung zurücksetzen</button>';
+document.querySelectorAll('#sprung [data-i]').forEach((b) => b.onclick = () => { index = +b.dataset.i; zeigen(); });
+document.getElementById('neu').onclick = () => { delete zustand.s8; zeigen(); };
+document.getElementById('zurueck').onclick = () => { if (index > 0) { index--; zeigen(); } };
+document.getElementById('weiter').onclick = () => { if (index < schritte.length - 1) { index++; zeigen(); } };
+
+const seite = document.getElementById('seite');
+document.getElementById('s11').onclick = (e) => { seite.classList.add('v11'); e.target.classList.add('an'); document.getElementById('s10').classList.remove('an'); };
+document.getElementById('s10').onclick = (e) => { seite.classList.remove('v11'); e.target.classList.add('an'); document.getElementById('s11').classList.remove('an'); };
+
+zeigen();
+</script>
+</body>
+</html>
